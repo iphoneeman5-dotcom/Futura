@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Futura</title>
+<meta name="theme-color" content="#EDEFEC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Futura">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Crect width=%2240%22 height=%2240%22 rx=%229%22 fill=%22%23EDEFEC%22/%3E%3Crect x=%2217.5%22 y=%228%22 width=%225%22 height=%2220%22 rx=%221%22 fill=%22%2314171A%22/%3E%3Cpath d=%22M20 4v4M20 28v8%22 stroke=%22%2314171A%22 stroke-width=%221.4%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="futura.css">
+<link rel="stylesheet" href="phone.css">
+<script>window.FUTURA = true; window.FUTURA_LIVE_URL = 'live.json';</script>
+</head>
+<body class="futura t-fog">
+
+<canvas id="world"></canvas>
+<div id="dial" hidden>
+  <div class="dring r1"></div><div class="dring r2"></div><div class="dring r3"></div>
+  <div class="dcore"><div class="dy">2026</div><div class="dd">DEC 05</div><div class="ds">09:30</div><div class="dsub"></div></div>
+</div>
+
+<!-- wake, intro, login -->
+<div id="fx">
+  <canvas id="intro"></canvas>
+  <div id="wake"><div class="wm">FUTURA</div><div class="touch">Touch to begin</div></div>
+  <div id="mark"><div class="wm">FUTURA</div></div>
+  <div id="login"><div class="float">
+    <div class="greet" id="greet">Welcome back, Eman</div>
+    <form id="lf" autocomplete="on">
+      <input type="text" name="username" value="Eman" autocomplete="username" hidden>
+      <input id="pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+      <button id="go" type="submit" aria-label="Unlock"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+    </form>
+    <div class="hint" id="lhint"></div>
+    <button class="forgot" id="forgot" type="button">Forgot password</button>
+  </div></div>
+  <button id="skip" hidden>Skip</button>
+  </div>
+
+<!-- the app -->
+<div id="shell" hidden>
+  <nav id="rail">
+    <div class="fmark"><svg viewBox="0 0 40 40" width="34" height="34"><rect x="17.5" y="6" width="5" height="22" rx="1" fill="#14171A"/><path d="M20 2v4M20 28v10" stroke="#14171A" stroke-width="1.4"/><path d="M8 24c3-6 6-9 12-11M32 20c-3-4-6-6-12-7" stroke="#2F6B53" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg></div>
+    <button class="nv" data-v="command" title="Command center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg><span>Home</span></button>
+    <button class="nv" data-v="replay" title="Replay"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V9M9 18V5M14 18v-7M19 18V7"/><rect x="2.8" y="10.5" width="2.4" height="5" fill="currentColor" stroke="none"/><rect x="7.8" y="7" width="2.4" height="7" fill="currentColor" stroke="none"/><rect x="12.8" y="12" width="2.4" height="4" fill="currentColor" stroke="none"/><rect x="17.8" y="8.5" width="2.4" height="6" fill="currentColor" stroke="none"/></svg><span>Replay</span></button>
+    <button class="nv" data-v="lab" title="ORB Lab"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5.5 9.2A1.8 1.8 0 0 0 6 21h12a1.8 1.8 0 0 0 1.5-2.8L14 9V3"/><path d="M7.5 15h9"/></svg><span>Lab</span></button>
+    <div class="grow"></div>
+    <button class="nv" data-act="set" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+    <button class="nv" data-act="lock" title="Lock"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Lock</span></button>
+  </nav>
+  <main id="views">
+    <section class="view" id="v-command"><div class="page home">
+      <div class="hud">
+        <div class="hclock"><b id="hClock">--:--</b><span id="hAmpm"></span></div>
+        <div class="hmeta"><span id="hDay"></span><span class="hs" id="hSes"></span><span class="hs" id="hSync"></span><button class="hs hrep" id="hRep" hidden></button></div>
+      </div>
+      <div class="glass hero" id="orb">
+        <div class="hl"><small class="cap">ORB+ today</small><div class="oword" id="orbWord">Waiting</div><div class="osub" id="orbSub"></div></div>
+        <div class="hb" id="orbBranch"></div>
+        <span class="meta2" id="orbMeta"></span>
+      </div>
+      <div class="hrow">
+        <div class="glass evbox"><small class="cap">LucidFlex 25K</small><div class="ev" id="evalBody"></div></div>
+        <div class="glass"><small class="cap">Paper accounts</small><div class="pills" id="acctBody"></div></div>
+      </div>
+      <div class="hrow">
+        <div class="glass"><div class="caprow"><small class="cap">Real trades</small><button class="lnk" data-go="lab">journal</button></div><div id="tradeBody" class="tdots"></div></div>
+        <button class="glass travelbtn" id="travelBtn"><span class="tvic"><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="13" stroke-dasharray="2 4"/><path d="M24 14v10l7 4" stroke-linecap="round"/></svg></span><span class="tvl"><b>Travel</b><small>replay a past day</small></span><span class="pr" id="pracBody"></span></button>
+      </div>
+    </div></section>
+    <section class="view" id="v-replay">
+<div id="app">
+
+  <!-- top toolbar -->
+  <header id="top">
+    <button class="tb sym" id="bSym" title="Symbol">
+      <svg viewBox="0 0 18 18" width="18" height="18"><circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 12l3.5 3.5" stroke="currentColor" stroke-width="1.4"/></svg>
+      <b>MNQ1!</b>
+    </button>
+    <i class="sep"></i>
+    <div class="tfs" id="tfs"><button class="tb" data-tf="1">1m</button><button class="tb on" data-tf="5">5m</button><button class="tb" data-tf="15">15m</button></div>
+    <i class="sep"></i>
+    <button class="tb" id="bCandle" title="Candles">
+      <svg viewBox="0 0 28 28" width="24" height="24"><g fill="currentColor"><path d="M17 11v6h3v-6h-3zm-.5-1h4a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5h-4a.5.5 0 0 1-.5-.5v-7a.5.5 0 0 1 .5-.5z"/><path d="M18 7h1v3.5h-1zm0 10.5h1V21h-1z"/><path d="M9 8v12h3V8H9zm-.5-1h4a.5.5 0 0 1 .5.5v13a.5.5 0 0 1-.5.5h-4a.5.5 0 0 1-.5-.5v-13a.5.5 0 0 1 .5-.5z"/><path d="M10 4h1v3.5h-1zm0 16.5h1V24h-1z"/></g></svg>
+    </button>
+    <i class="sep"></i>
+    <button class="tb" id="bInd" title="Indicators">
+      <svg viewBox="0 0 28 28" width="24" height="24"><path fill="currentColor" d="M8.5 6A2.5 2.5 0 0 0 6 8.5V11H4v1h2v7.5a.5.5 0 0 1-.5.5H4v1h1.5A1.5 1.5 0 0 0 7 19.5V12h2v-1H7V8.5C7 7.67 7.67 7 8.5 7H11V6H8.5zm7.55 5.5l2.3 3.05-2.6 3.45h1.25l1.98-2.62 1.98 2.62h1.25l-2.6-3.45 2.3-3.05h-1.25l-1.68 2.23-1.68-2.23h-1.25z"/></svg>
+      <span>Indicators</span>
+    </button>
+    <i class="sep"></i>
+    <button class="tb on" id="bReplayTab" title="Bar replay">
+      <svg viewBox="0 0 28 28" width="24" height="24"><path fill="currentColor" d="M13.5 6a8.5 8.5 0 1 0 8.18 10.8l-.96-.27A7.5 7.5 0 1 1 13.5 7v2.5l3.5-3-3.5-3V6zM12 11v6l5-3-5-3z"/></svg>
+      <span>Replay</span>
+    </button>
+    <div class="grow"></div>
+    <div class="acct-chip" id="acctChip"><span class="dot"></span><span id="acctName">LucidFlex 25K · Eval</span></div>
+    <button class="tb" id="bJournal" title="Journal">
+      <svg viewBox="0 0 28 28" width="24" height="24"><path fill="currentColor" d="M8 5h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm0 1v16h12V6H8zm2 3h8v1h-8V9zm0 3h8v1h-8v-1zm0 3h5v1h-5v-1z"/></svg>
+      <span>Journal</span>
+    </button>
+    <button class="tb" id="bSettings" title="Settings">
+      <svg viewBox="0 0 28 28" width="24" height="24"><path fill="currentColor" fill-rule="evenodd" d="M12.6 4h2.8l.5 2.3c.6.2 1.1.5 1.6.9l2.2-.8 1.4 2.4-1.7 1.6c.1.6.1 1.2 0 1.8l1.7 1.6-1.4 2.4-2.2-.8c-.5.4-1 .7-1.6.9l-.5 2.3h-2.8l-.5-2.3c-.6-.2-1.1-.5-1.6-.9l-2.2.8-1.4-2.4 1.7-1.6a5 5 0 0 1 0-1.8L6.9 8.8l1.4-2.4 2.2.8c.5-.4 1-.7 1.6-.9l.5-2.3zm.8 1l-.4 2-.3.1c-.7.2-1.4.6-1.9 1.1l-.2.2-1.9-.7-.6 1 1.5 1.4-.1.3c-.2.7-.2 1.5 0 2.2l.1.3-1.5 1.4.6 1 1.9-.7.2.2c.5.5 1.2.9 1.9 1.1l.3.1.4 2h1.2l.4-2 .3-.1c.7-.2 1.4-.6 1.9-1.1l.2-.2 1.9.7.6-1-1.5-1.4.1-.3c.2-.7.2-1.5 0-2.2l-.1-.3 1.5-1.4-.6-1-1.9.7-.2-.2c-.5-.5-1.2-.9-1.9-1.1l-.3-.1-.4-2h-1.2zM14 11a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-3 2a3 3 0 1 1 6 0 3 3 0 0 1-6 0z" transform="translate(0 1)"/></svg>
+    </button>
+  </header>
+
+  <!-- bar replay controls (like TradingView's replay strip) -->
+  <div id="rbar">
+    <button class="tb" id="bNew" title="New replay day (N)">
+      <svg viewBox="0 0 28 28" width="22" height="22"><path fill="currentColor" d="M7 6h14v1H7zm0 15h14v1H7zM9 9h10v1H9zm0 9h10v1H9zm4-6h2v4h-2z"/><path fill="currentColor" d="M11 13h6v2h-6z"/></svg>
+      <span>Travel</span>
+    </button>
+    <i class="sep"></i>
+    <button class="tb ic" id="bPlay" title="Play / pause (Space)"><svg viewBox="0 0 28 28" width="26" height="26"><path id="playIcon" fill="currentColor" d="M10 7.5v13l10-6.5z"/></svg></button>
+    <button class="tb ic" id="bStep" title="Forward one bar (Shift + →)"><svg viewBox="0 0 28 28" width="26" height="26"><path fill="currentColor" d="M8 8v12l8-6zM17 8h2v12h-2z"/></svg></button>
+    <div class="dd" id="tfDD">
+      <button class="tb" id="bTf" title="Timeframe (type the minutes: 1, 5, 15, 60…)"><span id="tfTxt">5m</span><svg viewBox="0 0 18 18" width="14" height="14"><path fill="currentColor" d="M5 7l4 4 4-4z"/></svg></button>
+      <div class="menu" id="tfMenu" hidden></div>
+    </div>
+    <div class="dd" id="speedDD">
+      <button class="tb" id="bSpeed" title="Speed (↑ ↓)"><span id="speedTxt">1x</span><svg viewBox="0 0 18 18" width="14" height="14"><path fill="currentColor" d="M5 7l4 4 4-4z"/></svg></button>
+      <div class="menu" id="speedMenu" hidden></div>
+    </div>
+    <i class="sep"></i>
+    <span class="lbl">Jump to</span>
+    <div class="jump"><button class="tb" data-j="930">9:30</button><button class="tb" data-j="1030">10:30</button><button class="tb" data-j="1130">11:30</button><button class="tb" data-j="1355">1:55</button></div>
+    <i class="sep"></i>
+    <button class="tb" id="bEnd" title="End the day and grade it"><span>End day</span></button>
+    <div class="grow"></div>
+    <span class="datechip" id="dateChip">—</span>
+    <button class="tb ic" id="bOrd" title="Order panel (O)"><svg viewBox="0 0 28 28" width="22" height="22"><rect x="6" y="6.5" width="16" height="15" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 11.5h8M10 15h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    <button class="tb ic" id="bFull" title="Full screen (Esc to leave)"><svg viewBox="0 0 28 28" width="22" height="22"><path id="fullIcon" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M6 11V6h5M17 6h5v5M22 17v5h-5M11 22H6v-5"/></svg></button>
+    <span class="clock"><span id="clk">--:--:--</span> <small>ET</small></span>
+  </div>
+
+  <main id="main">
+    <!-- drawing tools -->
+    <nav id="tools">
+      <button class="tool on" data-tool="cross" title="Crosshair"><svg viewBox="0 0 28 28" width="28" height="28"><path fill="currentColor" d="M14 5h1v8h8v1h-8v8h-1v-8H6v-1h8z"/></svg></button>
+      <button class="tool" data-tool="hline" title="Horizontal line (Alt + H)"><svg viewBox="0 0 28 28" width="28" height="28"><path fill="currentColor" d="M4 14h20v1H4z"/><circle cx="14" cy="14.5" r="2" fill="none" stroke="currentColor"/></svg></button>
+      <button class="tool" data-tool="ruler" title="Measure (Shift + drag)"><svg viewBox="0 0 28 28" width="28" height="28"><path fill="currentColor" d="M6.5 20.5l14-14 1 1-14 14zM9 17l1.5 1.5M12 14l1.5 1.5M15 11l1.5 1.5" stroke="currentColor"/></svg></button>
+      <i class="hsep"></i>
+      <button class="tool" id="bReset" title="Reset chart view (Option + R)"><svg viewBox="0 0 28 28" width="28" height="28"><path fill="none" stroke="currentColor" stroke-width="1.2" d="M20.5 14a6.5 6.5 0 1 1-2-4.7"/><path fill="currentColor" d="M19 6v4.5h-4.5z"/></svg></button>
+      <button class="tool" id="bTrash" title="Remove drawings"><svg viewBox="0 0 28 28" width="28" height="28"><path fill="currentColor" d="M11 6h6v1h4v1H7V7h4zm-2 3h10l-1 13H10zm1.1 1l.8 11h6.2l.8-11z"/></svg></button>
+    </nav>
+
+    <section id="chartArea">
+      <div id="chart"></div>
+      <div id="ov">
+        <div id="legend" class="lg-min">
+          <div id="qt">
+            <button class="qt-sell" id="qtSell"><b id="qtBid">—</b><small>SELL</small></button>
+            <span class="qt-mid" id="qtSpread">0.25</span>
+            <button class="qt-buy" id="qtBuy"><b id="qtAsk">—</b><small>BUY</small></button>
+          </div>
+          <div class="lg-row lg-main">
+            <span class="lg-sym">Micro E-mini Nasdaq-100 Futures</span><span class="lg-dot">·</span><span id="lgTf">5</span><span class="lg-dot">·</span><span>CME</span>
+            <span class="lg-ohlc" id="lgOHLC"></span>
+          </div>
+          <div class="lg-row" id="lgInd"></div>
+          <button id="lgToggle" title="Show or hide the legend"><svg viewBox="0 0 18 18" width="14" height="14"><path fill="currentColor" d="M5 11l4-4 4 4z"/></svg></button>
+        </div>
+        <div id="panel"></div>
+        <div id="orbStrip"></div>
+        <div id="pulse" hidden><i></i></div>
+        <div id="labels"></div>
+        <div id="lines"></div>
+        <div id="plus" hidden><svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="8" fill="currentColor"/><path d="M9 5v8M5 9h8" stroke="#fff" stroke-width="1.5"/></svg></div>
+        <div id="cd" hidden></div>
+        <div id="measure" hidden></div>
+        <div id="watermark">MNQ1!, <span id="wmTf">5</span></div>
+      </div>
+      <div class="menu ctx" id="ctx" hidden></div>
+    </section>
+
+    <!-- order panel / DOM -->
+    <aside id="side">
+      <div class="side-tabs" id="sideGrip"><button class="st on" data-pane="order">Order</button><button class="st" data-pane="dom">DOM</button><div class="grow"></div><button class="sx" id="sideX" title="Hide order panel (O)"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div>
+      <div class="pane" id="pane-order">
+        <div class="op-head"><b>MNQ1!</b><span>Micro E-mini Nasdaq-100</span></div>
+        <div class="bs">
+          <button class="bs-sell" id="opSell"><small>Sell</small><b id="opBid">—</b></button>
+          <button class="bs-buy on" id="opBuy"><small>Buy</small><b id="opAsk">—</b></button>
+          <span class="bs-spread" id="opSpread">0.25</span>
+        </div>
+        <div class="seg" id="otype"><button data-t="market" class="on">Market</button><button data-t="limit">Limit</button><button data-t="stop">Stop</button></div>
+        <div class="field" id="priceRow" hidden>
+          <label>Price</label>
+          <div class="numbox"><input id="oprice" inputmode="decimal" autocomplete="off"><div class="steps"><button id="pPlus">▴</button><button id="pMinus">▾</button></div></div>
+          <div class="sub" id="priceSub"></div>
+        </div>
+        <div class="field">
+          <label>Quantity <span class="muted">contracts</span></label>
+          <div class="numbox"><input id="qty" inputmode="numeric" value="2" autocomplete="off"><div class="steps"><button id="qPlus">▴</button><button id="qMinus">▾</button></div></div>
+          <div class="qq" id="qq"><button>1</button><button>2</button><button>3</button><button>5</button><button>10</button></div>
+        </div>
+        <div class="field">
+          <label>Exits</label>
+          <div class="seg sm" id="brk"><button data-b="none">None</button><button data-b="orb" class="on">ORB+</button><button data-b="custom">Custom</button></div>
+          <div class="sub" id="brkHint"></div>
+        </div>
+        <div class="exits" id="customExits" hidden>
+          <div class="ex-row tp">
+            <label class="chk"><input type="checkbox" id="useTP" checked><span>Take profit</span></label>
+            <div class="ex-in"><input id="tpPx" placeholder="Price"><input id="tpTk" placeholder="Ticks"><input id="tpUsd" placeholder="$"></div>
+          </div>
+          <div class="ex-row sl">
+            <label class="chk"><input type="checkbox" id="useSL" checked><span>Stop loss</span></label>
+            <div class="ex-in"><input id="slPx" placeholder="Price"><input id="slTk" placeholder="Ticks"><input id="slUsd" placeholder="$"></div>
+          </div>
+        </div>
+        <div class="info" id="opInfo"></div>
+        <button class="submit buy" id="opSubmit">Buy</button>
+        <div class="keys">Space play · Shift → next bar · B buy · S sell · F flatten · R reverse · ↑↓ speed</div>
+      </div>
+      <div class="pane" id="pane-dom" hidden>
+        <div class="dom-head"><span>Buy</span><span>Price</span><span>Sell</span><span>Vol</span></div>
+        <div id="dom"></div>
+        <div class="dom-foot">
+          <label class="chk"><input type="checkbox" id="domCenter" checked><span>Keep centered</span></label>
+          <span class="muted" id="domHint">Click Buy / Sell at a price to work an order</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+  <div id="tfType" hidden><small>timeframe</small><b id="tfTypeV"></b><em>minutes · Enter</em></div>
+  <div id="timeline" hidden><div class="tl-track"><div class="tl-marks"></div><div class="tl-fill"></div><div class="tl-head"><b></b></div><div class="tl-tip" hidden></div></div></div>
+
+  <!-- account manager -->
+  <section id="bottom">
+    <div class="am-sum" id="amSum"></div>
+    <div class="am-tabs">
+      <button class="amt on" data-t="pos">Positions <span id="nPos">0</span></button>
+      <button class="amt" data-t="ord">Orders <span id="nOrd">0</span></button>
+      <button class="amt" data-t="fill">Executions <span id="nFill">0</span></button>
+      <button class="amt" data-t="trades">Trades <span id="nTr">0</span></button>
+      <div class="grow"></div>
+      <button class="tb sm" id="bCancelAll">Cancel all</button>
+      <button class="tb sm danger" id="bFlatAll">Flatten</button>
+      <button class="tb ic" id="bCollapse" title="Collapse"><svg viewBox="0 0 18 18" width="16" height="16"><path fill="currentColor" d="M5 7l4 4 4-4z"/></svg></button>
+    </div>
+    <div class="am-body" id="amBody"></div>
+  </section>
+</div>
+
+<div id="toasts"></div>
+
+<!-- new day -->
+<dialog id="dNew">
+  <form method="dialog" id="fNew">
+    <h2>Bar replay</h2>
+    <p class="sub" id="newSub"></p>
+    <div class="starts" id="starts">
+      <button type="button" data-s="0900" class="on"><b>9:00 AM</b><span>NY open prep</span></button>
+      <button type="button" data-s="0200"><b>2:00 AM</b><span>London open</span></button>
+      <button type="button" data-s="2000"><b>8:00 PM</b><span>Asia, night before</span></button>
+      <button type="button" data-s="1800"><b>6:00 PM</b><span>Full overnight</span></button>
+    </div>
+    <div class="pick">
+      <label class="rad"><input type="radio" name="pm" value="random" checked> Random day I haven't seen</label>
+      <label class="rad"><input type="radio" name="pm" value="date"> Pick a date <input type="date" id="pickDate"></label>
+    </div>
+    <div class="actions"><button type="button" class="btn" id="newCancel">Cancel</button><button type="submit" class="btn primary">Start replay</button></div>
+  </form>
+</dialog>
+
+<!-- day report -->
+<dialog id="dReport" class="wide">
+  <div class="rep-head"><div><h2 id="rVerdict"></h2><span class="sub" id="rDate"></span></div><span class="badge" id="rBadge"></span></div>
+  <div class="rep-cols">
+    <div class="rep-col"><h3>What ORB+ said</h3><div id="rRule"></div></div>
+    <div class="rep-col"><h3>What you did</h3><div id="rYou"></div></div>
+  </div>
+  <ul class="notes" id="rNotes"></ul>
+  <div class="actions"><button class="btn" id="rReview">Review chart</button><button class="btn" id="rSame">Replay same day</button><button class="btn primary" id="rNext">Next day</button></div>
+</dialog>
+
+<!-- journal -->
+<dialog id="dJournal" class="wide">
+  <h2>Journal</h2>
+  <div class="tiles" id="jTiles"></div>
+  <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>ORB+</th><th>Verdict</th><th class="num">You</th><th class="num">ORB+</th></tr></thead><tbody id="jRows"></tbody></table></div>
+  <div class="actions"><button class="btn primary" id="jClose">Close</button></div>
+</dialog>
+
+<!-- indicators -->
+<dialog id="dInd">
+  <h2>Indicators</h2>
+  <div class="ind-list" id="indList"></div>
+  <div class="actions"><button class="btn primary" id="indClose">Done</button></div>
+</dialog>
+
+<!-- settings -->
+<dialog id="dSettings" class="wide">
+  <h2>Settings</h2>
+  <div class="set-grid">
+    <section>
+      <h3>Look</h3>
+      <label>Chart theme<select id="sTheme"><option value="fog">Futura (fog)</option><option value="mine">My TradingView chart (cream)</option><option value="dark">TradingView dark</option><option value="light">TradingView light</option></select></label>
+      <label class="chk"><input type="checkbox" id="sSounds"><span>Sounds on fills</span></label>
+      <label class="chk"><input type="checkbox" id="sBlind"><span>Hide the date until the day is graded</span></label>
+    </section>
+    <section>
+      <h3>Account</h3>
+      <label>Mode<select id="sMode"><option value="lucid25k">LucidFlex 25K eval rules</option><option value="practice">Practice (no rules)</option></select></label>
+      <label>Default contracts<input id="sQty" type="number" min="1" max="50"></label>
+      <button class="btn danger" id="sReset">Reset eval account</button>
+    </section>
+    <section>
+      <h3>Fills</h3>
+      <label>Commission per side ($)<input id="sFee" type="number" step="0.01"></label>
+      <label>Stop slippage (ticks)<input id="sSlip" type="number" min="0" max="8"></label>
+      <label>Market extra slippage past bid/ask (ticks)<input id="sMSlip" type="number" min="0" max="8"></label>
+      <label>Limit fills<select id="sLim"><option value="through">Price must trade 1 tick through</option><option value="touch">Fill on touch</option></select></label>
+    </section>
+    <section>
+      <h3>ORB+ rules</h3>
+      <label>Stop cap ($)<input id="sCap" type="number" step="5"></label>
+      <label>Cap applies<select id="sCapMode"><option value="per_contract">Per contract</option><option value="total">Whole position</option></select></label>
+      <label>Target (R)<input id="sR" type="number" step="0.25"></label>
+      <label class="chk"><input type="checkbox" id="sFlat"><span>Auto flatten at 1:55</span></label>
+    </section>
+  </div>
+  <div class="actions"><button class="btn" id="sClose">Cancel</button><button class="btn primary" id="sSave">Save</button></div>
+</dialog>
+
+
+    </section>
+    <section class="view" id="v-lab"><div class="page">
+      <div class="hd"><div><h1>Lab</h1></div>
+        <div class="seg2" id="labSeg"><button data-t="eval" class="on">Eval</button><button data-t="journal">Trades</button><button data-t="vs">Replay vs real</button></div></div>
+      <div id="labBody"></div>
+    </div></section>
+  </main>
+  <nav id="tabs">
+    <button class="nv" data-v="command"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg><span>Home</span></button>
+    <button class="nv" data-v="replay"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V9M9 18V5M14 18v-7M19 18V7"/><rect x="2.8" y="10.5" width="2.4" height="5" fill="currentColor" stroke="none"/><rect x="7.8" y="7" width="2.4" height="7" fill="currentColor" stroke="none"/><rect x="12.8" y="12" width="2.4" height="4" fill="currentColor" stroke="none"/><rect x="17.8" y="8.5" width="2.4" height="6" fill="currentColor" stroke="none"/></svg><span>Replay</span></button>
+    <button class="nv" data-v="lab"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5.5 9.2A1.8 1.8 0 0 0 6 21h12a1.8 1.8 0 0 0 1.5-2.8L14 9V3"/><path d="M7.5 15h9"/></svg><span>Lab</span></button>
+    <button class="nv" data-act="set"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span>More</span></button>
+  </nav>
+</div>
+
+<dialog id="fset">
+  <h2>Settings</h2>
+  <div class="rowx"><div>Sounds<small>Intro, buttons and fills</small></div><button class="tg" id="sndTg" aria-label="Sounds"></button></div>
+  <div class="rowx" style="display:block"><div>Change password</div>
+    <input type="password" id="npw" placeholder="New password" autocomplete="new-password"><input type="password" id="npw2" placeholder="Type it again" autocomplete="new-password">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><small id="pwMsg" style="color:var(--f-mute)"></small><button class="btn2" id="savePw">Save password</button></div></div>
+  <div class="rowx"><div>Record<small>Only you see this. Replay wins and accounts</small></div><button class="btn2" id="recBtn">Show</button></div>
+  <div id="recBox" hidden></div>
+  <div class="rowx"><div>Watch the intro<small>Plays it again and locks</small></div><button class="btn2" id="replayIntro">Play</button></div>
+  <div class="rowx" id="instRow" hidden><div>Futura on your Mac<small>Its own window and icon</small></div><button class="btn2" id="instBtn">Install</button></div>
+  <div class="rowx"><div>Lock now<small>Also locks after 15 minutes away</small></div><button class="btn2" data-act2="lock" onclick="document.getElementById('fset').close();document.querySelector('.nv[data-act=lock]').click()">Lock</button></div>
+  <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn2 ink" id="closeSet">Done</button></div>
+</dialog>
+
+<script src="lightweight-charts.standalone.production.js"></script>
+<script src="engine.js"></script>
+<script src="world.js"></script>
+<script src="app.js"></script>
+<script src="futura.js"></script>
+<script src="phone.js"></script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body>
+</html>
