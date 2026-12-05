@@ -245,7 +245,9 @@ class Intro {
 const F = {db: null, auth: null, store: null, live: null, accts: [], trades: [], sync: null, ready: false};
 const dbReady = (async () => {
   try {
-    if (PY || !window.claude?.use) return null;
+    if (PY) return null;
+    if (window.FUTURA_DB) { const own = await window.FUTURA_DB(); if (own) { F.db = own; return own; } }   // home screen app: synced through GitHub
+    if (!window.claude?.use) return null;
     const db = await window.claude.use('db');
     F.db = db;
     return db;
@@ -387,7 +389,7 @@ function lock() {
   setTimeout(() => $('pw').focus({preventScroll: true}), 400);
 }
 let hiddenAt = 0;
-document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (unlocked && hiddenAt && Date.now() - hiddenAt > 15 * 60e3) lock(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (unlocked && hiddenAt && Date.now() - hiddenAt > 15 * 60e3) lock(); else if (unlocked) pullStore(); });   // back in the app: grab anything the other device saved
 
 // ------------------------------------------------------------------ navigation
 let curView = null;
