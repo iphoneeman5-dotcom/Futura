@@ -285,7 +285,17 @@ async function pullStore() {
   if (PY) return;
   const db = await dbReady; if (!db) return;
   const r = await getDoc('private/replay');
-  if (r && (r._at || 0) > (STORE.cache._at || 0)) { STORE.cache = r; L.set('replay', r); }
+  if (r && (r._at || 0) > (STORE.cache._at || 0)) {
+    // newer from the other device: take it, but never drop a journal day or seen day saved here
+    const k = x => (x.date || '') + '|' + (x.ts || ''), mine = STORE.cache;
+    const j = [...(r.journal || [])], have = new Set(j.map(k));
+    for (const x of mine.journal || []) if (!have.has(k(x))) j.push(x);
+    const seen = [...new Set([...(r.seen || []), ...(mine.seen || [])])];
+    const extra = j.length > (r.journal || []).length || seen.length > (r.seen || []).length;
+    STORE.cache = {...r, journal: j.sort((a, b) => (a.ts || 0) - (b.ts || 0)), seen};
+    if (extra) STORE.cache._at = Date.now();
+    L.set('replay', STORE.cache); if (extra) pushStore();
+  }
   else if ((STORE.cache._at || 0) > ((r && r._at) || 0)) pushStore();
 }
 

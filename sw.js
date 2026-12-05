@@ -1,6 +1,6 @@
 // Futura offline: the app itself is kept on the phone, price months are saved the first time you replay them,
 // live.json always tries the network first. Bump V when the app files change.
-const V = 'futura-v4';
+const V = 'futura-v5';
 const SHELL = ['./', 'index.html', 'app.css', 'futura.css', 'phone.css', 'lightweight-charts.standalone.production.js', 'engine.js', 'world.js', 'app.js', 'sync.js', 'futura.js', 'phone.js',
   'manifest.json', 'icons/icon-180.png', 'icons/icon-192.png', 'data/days.json'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

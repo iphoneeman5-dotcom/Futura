@@ -71,20 +71,26 @@ window.FUTURA_DB = async () => { const c = cfg(); return c?.token && c?.repo ? m
 
 // ------------------------------------------------------------------ Settings > Sync
 const set = document.getElementById('fset'); if (!set) return;
+const PY = !!window.FUTURA_PY;   // Mac app: the Python side keeps the key and does the syncing
+const mac = b => fetch('/api/futura/sync', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(b || {})}).then(r => r.json());
 const row = document.createElement('div'); row.className = 'rowx'; row.style.display = 'block';
-const on = () => !!cfg()?.token;
-function draw(msg = '') {
-  const c = cfg();
+async function state() {
+  if (PY) { try { return await mac({}); } catch { return {on: false}; } }
+  const c = cfg(); return {on: !!c?.token, repo: c?.repo};
+}
+async function draw(msg = '') {
+  const s = await state();
+  const sub = s.on ? `On · ${(s.repo || '').split('/')[1] || 'futura-data'}${s.error ? ' · ' + s.error : s.last_ok ? ' · synced ' + s.last_ok : ''}` : 'Off · progress stays on this device';
   row.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-      <div>Sync<small>${on() ? 'On · saves to ' + c.repo.split('/')[1] + ' so your Mac and phone match' : 'Off · progress stays on this device'}</small></div>
-      <button class="btn2" id="syBtn">${on() ? 'Turn off' : 'Connect'}</button></div>
+      <div>Sync<small>${sub}</small></div>
+      <button class="btn2" id="syBtn">${s.on ? 'Turn off' : 'Connect'}</button></div>
     <div id="syForm" hidden style="margin-top:10px">
       <input type="password" id="syTok" placeholder="Paste your Futura key" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <input type="text" id="syRepo" value="${c?.repo || 'iphoneeman5-dotcom/futura-data'}" autocapitalize="off" spellcheck="false">
+      <input type="text" id="syRepo" value="${s.repo || 'iphoneeman5-dotcom/futura-data'}" autocapitalize="off" spellcheck="false">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><small id="syMsg" style="color:var(--f-mute)">${msg}</small><button class="btn2 ink" id="syGo">Connect</button></div>
-    </div>`;
-  row.querySelector('#syBtn').onclick = () => {
-    if (on()) { localStorage.removeItem(KEY); draw('Sync is off. Your progress stays on this device.'); return; }
+    </div>${msg && s.on ? `<small style="color:var(--f-mute)">${msg}</small>` : ''}`;
+  row.querySelector('#syBtn').onclick = async () => {
+    if (s.on) { if (PY) await mac({action: 'off'}); else localStorage.removeItem(KEY); draw('Sync is off. Your progress stays on this device.'); return; }
     row.querySelector('#syForm').hidden = false; row.querySelector('#syTok').focus();
   };
   row.querySelector('#syGo').onclick = async () => {
@@ -92,6 +98,10 @@ function draw(msg = '') {
     const m = row.querySelector('#syMsg');
     if (!token || !/^[\w.-]+\/[\w.-]+$/.test(repo)) { m.textContent = 'Paste the key and the repo name'; return; }
     m.textContent = 'Checking…';
+    if (PY) {
+      try { const r = await mac({action: 'connect', token, repo}); if (!r.ok) { m.textContent = r.msg || 'Try again'; return; } } catch { m.textContent = 'Try again'; return; }
+      draw('Connected. Your Mac and phone now share progress.'); return;
+    }
     try {
       const r = await fetch(API + repo, {cache: 'no-store', headers: {Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json'}});
       if (r.status === 401) { m.textContent = "That key didn't work. Copy it again"; return; }
@@ -113,6 +123,8 @@ function draw(msg = '') {
   };
 }
 draw();
+// refresh the status line whenever Settings opens
+new MutationObserver(() => { if (set.open) draw(); }).observe(set, {attributes: true, attributeFilter: ['open']});
 const lockRow = [...set.querySelectorAll('.rowx')].find(r => /Lock now/.test(r.textContent));
 set.insertBefore(row, lockRow || set.lastElementChild);
 })();
