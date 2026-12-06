@@ -61,7 +61,7 @@ def parse_rss(cat, src, raw):
             ts = email.utils.parsedate_to_datetime(when).timestamp() if when else time.time()
         except Exception:
             ts = time.time()
-        ascii_share = sum(c.isascii() for c in title) / max(1, len(title))
+        ascii_share = min(sum(c.isascii() for c in t) / max(1, len(t)) for t in (title, source or 'x'))
         if ascii_share < .9 or (source or "").lower() in SKIP_SRC:   # English, money news only
             continue
         if title and link:
