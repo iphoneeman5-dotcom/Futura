@@ -43,7 +43,7 @@ const dock = el('div', '', `
   <div class="pd-pos" id="pdPos" hidden><span class="side" id="pdSide"></span><span class="av" id="pdAvg"></span><b class="pl" id="pdPl"></b><button class="flat" id="pdFlat">Flatten</button></div>
   <div class="pd-trade" id="pdTrade">
     <button class="bs sell" id="pdSell">Sell<b id="pdBid">—</b></button>
-    <div class="pd-qty"><div class="row"><button id="pdMinus" aria-label="Fewer">−</button><b id="pdQ">2</b><button id="pdPlus" aria-label="More">+</button></div><small>contracts</small></div>
+    <button class="pd-qty" id="pdQty" aria-label="Contracts"><b id="pdQ">2</b><small id="pdQs">MNQ · $4/pt</small></button>
     <button class="bs buy" id="pdBuy">Buy<b id="pdAsk">—</b></button>
   </div>
   <div class="pd-opts" id="pdOpts"><button id="pdExits">Exits <b id="pdExitsV">ORB+</b></button><button id="pdTypes">Limit · Stop · DOM</button></div>
@@ -51,9 +51,20 @@ const dock = el('div', '', `
 dock.id = 'pdock';
 ($('timeline') || $('main')).after(dock);
 
-const setQty = n => { const q = Math.max(1, Math.min(50, n)); $('qty').value = q; $('pdQ').textContent = q; A()?.drawTicket(); };
-$('pdMinus').onclick = () => { buzz(); setQty((A()?.qty() ?? 1) - 1); };
-$('pdPlus').onclick = () => { buzz(); setQty((A()?.qty() ?? 1) + 1); };
+const setQty = n => { const q = Math.max(1, Math.min(20, n)); $('qty').value = q; $('pdQ').textContent = q; A()?.drawTicket(); };
+// contracts: one tap opens big quick picks, like a real broker's size ladder (LucidFlex 25K tops out at 20 MNQ)
+const qp = el('div', '', `<div class="qp-head"><span>Contracts</span><small>MNQ · $2 a point each · max 20</small></div>
+  <div class="qp-grid">${[1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map(n => `<button data-q="${n}">${n}</button>`).join('')}</div>
+  <div class="qp-step"><button data-d="-1" aria-label="One less">−</button><b id="qpN">2</b><button data-d="1" aria-label="One more">+</button></div>`);
+qp.id = 'qpick'; qp.hidden = true; document.body.append(qp);
+const markQ = () => { const q = A()?.qty() ?? 1; $('qpN').textContent = q; qp.querySelectorAll('[data-q]').forEach(b => b.classList.toggle('on', +b.dataset.q === q)); };
+$('pdQty').onclick = () => { buzz(); qp.hidden = !qp.hidden; markQ(); };
+qp.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; buzz();
+  if (b.dataset.q) { setQty(+b.dataset.q); qp.hidden = true; } else setQty((A()?.qty() ?? 1) + +b.dataset.d);
+  markQ();
+});
+document.addEventListener('pointerdown', e => { if (!qp.hidden && !e.target.closest('#qpick, #pdQty')) qp.hidden = true; }, true);
 $('pdSell').onclick = () => { buzz(); A()?.placeOrder(-1, 'market'); };
 $('pdBuy').onclick = () => { buzz(); A()?.placeOrder(1, 'market'); };
 $('pdFlat').onclick = () => { buzz(); A()?.send('/api/flatten', {}); };
@@ -164,11 +175,19 @@ function draw() {
     $('pdAvg').textContent = '@ ' + f(p.avg); const pl = $('pdPl'); pl.textContent = su(p.upnl); pl.className = 'pl ' + cls(p.upnl);
   }
   if (st) { $('pdBid').textContent = f(st.bid); $('pdAsk').textContent = f(st.ask); }
-  $('pdQ').textContent = q;
+  $('pdQ').textContent = q; $('pdQs').textContent = `MNQ · $${q * 2}/pt`;
   $('pdSell').disabled = $('pdBuy').disabled = $('qtBuy').disabled;
   $('pdExitsV').textContent = {orb: 'ORB+', custom: 'Custom', none: 'None'}[api.S.brk] || 'ORB+';
 }
 setInterval(draw, 120);
+
+// ------------------------------------------------------------------ chart: a 'Live' button when you've scrolled back in time
+const live = el('button', '', 'Live <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>');
+live.id = 'pLive'; live.hidden = true; $('chartArea').append(live);
+live.onclick = () => { buzz(); A()?.chart.timeScale().scrollToRealTime(); live.hidden = true; };
+const watchLive = () => { const api = A(); if (!api) return setTimeout(watchLive, 200);
+  api.chart.timeScale().subscribeVisibleLogicalRangeChange(() => { const sp = api.chart.timeScale().scrollPosition(); live.hidden = !(sp < -3); }); };
+watchLive();
 
 // ------------------------------------------------------------------ chart: whole number prices on the axis so the scale stays slim
 const tune = () => {

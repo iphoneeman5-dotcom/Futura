@@ -3,7 +3,8 @@
 const LC = window.LightweightCharts;
 const $ = id => document.getElementById(id);
 const TICK = 0.25, PV = 2;
-const fmt = (x, d = 2) => x == null || isNaN(x) ? '—' : Number(x).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+const NF = {}, nf = d => NF[d] || (NF[d] = new Intl.NumberFormat('en-US', {minimumFractionDigits: d, maximumFractionDigits: d}));
+const fmt = (x, d = 2) => x == null || isNaN(x) ? '—' : nf(d).format(x);   // one formatter per precision: the chart calls this a lot
 const usd = x => x == null ? '—' : (x < 0 ? '−$' : '$') + fmt(Math.abs(x));
 const susd = x => x == null ? '—' : (x > 0.004 ? '+$' : x < -0.004 ? '−$' : '$') + fmt(Math.abs(x));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -55,6 +56,8 @@ const S = {
   hlines: [], drag: null, tool: 'cross', fillsN: -1, marksN: -1, amTab: 'pos', lastNew: null, crossBar: null,
 };
 const blind = () => !S.st?.date;
+const SMALL = Math.min(screen.width, screen.height) <= 540 || matchMedia('(max-width: 760px)').matches;   // phone: lighter drawing
+const shown = id => { const e = $(id); return !!(e && e.offsetParent); };
 
 // ------------------------------------------------------------------ chart
 const chart = LC.createChart($('chart'), {
@@ -202,7 +205,7 @@ function updateLive() {
   if (!S.live) return;
   if (bucket(S.live[0]) !== S.liveBucket) return rebuild();
   const d = displayLast();
-  if (window.FUTURA && S.disp && S.disp.time === d.time && S.speed <= 30) { S.tw = {from: S.twv ?? S.disp.close, bar: d, t0: performance.now()}; }
+  if (window.FUTURA && !SMALL && S.disp && S.disp.time === d.time && S.speed <= 30) { S.tw = {from: S.twv ?? S.disp.close, bar: d, t0: performance.now()}; }
   else { S.tw = null; S.twv = d.close; candles.update(cdl(d)); }
   S.disp = d;
   if (S.ind.vol) vol.update(volPt(d));
@@ -226,8 +229,10 @@ function seg(t0, t1, value) {
   return b > a ? [{time: a, value}, {time: b, value}] : [{time: a, value}];
 }
 function drawLevels() {
-  lvPool.begin();
   const LV = S.st?.ind?.levels || [];
+  const key = (S.ind.or ? 1 : 0) + (S.ind.on ? 2 : 0) + '|' + (S.disp ? S.disp.time : '') + '|' + LV.map(d => [d.key, d.t0, d.t1, d.or_hi, d.or_lo, d.on_hi, d.on_lo].join()).join(';');
+  if (key === S.lvKey) return; S.lvKey = key;
+  lvPool.begin();
   LV.forEach((d, i) => {
     const today = i === LV.length - 1 && window.FUTURA, parts = [];
     if (S.ind.or) parts.push(['ort', d.or_hi, T.or, 2, 0, 'OR'], ['orb', d.or_lo, T.or, 2, 0, 'OR']);
@@ -300,9 +305,10 @@ function drawLegend() {
   const i = bars.findIndex(x => x.time === b.time), prev = i > 0 ? bars[i - 1].close : b.open;
   const ch = b.close - prev, pc = prev ? ch / prev * 100 : 0;
   const v = (k, x) => `<span><i>${k}</i><span style="color:${col}">${fmt(x)}</span></span>`;
-  el.innerHTML = v('O', b.open) + v('H', b.high) + v('L', b.low) + v('C', b.close) +
+  const html = v('O', b.open) + v('H', b.high) + v('L', b.low) + v('C', b.close) +
     `<span style="color:${col}">${ch >= 0 ? '+' : '−'}${fmt(Math.abs(ch))} (${ch >= 0 ? '+' : '−'}${Math.abs(pc).toFixed(2)}%)</span>` +
     (S.ind.vol ? `<span><i>Vol</i><span style="color:${col}">${Number(b.v).toLocaleString()}</span></span>` : '');
+  if (el._h !== html) { el._h = html; el.innerHTML = html; }
   const vw = k => { for (const sg of S.vwSegs || []) if (sg.kind === k) { const p = sg.pts.find(q => q.time === b.time); if (p) return p.value; } return null; };
   const L = S.st?.ind?.levels || [], d = L[L.length - 1];
   const rows = [['ny', 'VWAP', 'NY session', vw('ny'), T.ny], ['lon', 'VWAP', 'London', vw('lon'), T.lon], ['asia', 'VWAP', 'Asia', vw('asia'), T.asia],
@@ -877,7 +883,7 @@ function apply(st) {
   if (st.error) { toast('Error', st.error, 'bad'); return; }
   if (st.result && !st.result.ok) toast('Order rejected', st.result.msg, 'bad');
   if (st.full) {
-    S.b1 = []; S.fillsN = -1; S.marksN = -1; vwPool.clear(); lvPool.clear(); S.hlines = [];
+    S.b1 = []; S.fillsN = -1; S.marksN = -1; S.lvKey = null; vwPool.clear(); lvPool.clear(); S.hlines = [];
     for (const k of Object.keys(PL)) { candles.removePriceLine(PL[k].line); delete PL[k]; }
   }
   for (const b of st.bars || []) {
@@ -894,12 +900,19 @@ function apply(st) {
   }
   const prevDone = S.st?.done;
   S.st = st; S.live = st.live;
-  if (st.full || (st.bars && st.bars.length) || !S.base.length) rebuild(); else { updateLive(); drawLevels(); drawMarkers(); }
+  if (S.touching && !st.full) S.chartDirty = true;   // finger on the chart: keep it still, catch up when you let go
+  else if (st.full || (st.bars && st.bars.length) || !S.base.length || S.chartDirty) { S.chartDirty = false; rebuild(); } else { updateLive(); drawLevels(); drawMarkers(); }
   if (st.full) { resetView(); delete $('oprice').dataset.touched; $('oprice').value = ''; S.tl0 = st.sim; tlKey = null; }
   $('clk').textContent = st.clock;
   $('dateChip').textContent = st.date ? niceDate(st) : `${st.weekday} · date hidden`;
-  drawPanel(); drawTicket(); drawSummary(); drawAM(); drawLegend(); drawLabels(); drawDOM();
-  if (S.dirtyProfile++ % 20 === 0) buildProfile();
+  if (!SMALL || shown('panel')) drawPanel();
+  if (!SMALL || shown('side')) drawTicket();
+  drawSummary();
+  if (!SMALL || shown('bottom')) drawAM();
+  drawLegend();
+  if (!S.touching) drawLabels();
+  if (!SMALL || shown('pane-dom')) drawDOM();
+  if (S.dirtyProfile++ % (SMALL ? 60 : 20) === 0) buildProfile();
   if (st.done) { pause(); if (!prevDone && st.report) showReport(st.report); }
 }
 S.dirtyProfile = 0;
@@ -965,9 +978,15 @@ function renderTimeline() {
   el.querySelector('.tl-fill').style.width = p + '%';
   const h = el.querySelector('.tl-head'); h.style.left = p + '%'; h.querySelector('b').textContent = tlTime(S.st.sim);
 }
+let viewKey = '', slowAt = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  if (S.st) { tweenFrame(now); renderLines(); renderCountdown(); if (window.FUTURA) { renderPulse(); renderTimeline(); } }
+  if (!S.st || document.hidden) return;
+  tweenFrame(now);
+  const lr = chart.timeScale().getVisibleLogicalRange(), y = candles.priceToCoordinate(S.twv ?? S.st.price ?? 0);
+  const k = (lr ? lr.from.toFixed(2) + ':' + lr.to.toFixed(2) : '') + ':' + (y == null ? '' : y.toFixed(1)) + ':' + S.st.clock + ':' + (S.st.orders?.length || 0) + ':' + (S.st.position?.qty || 0) + ':' + (S.drag ? 1 : 0) + ':' + chart.timeScale().width();
+  if (k !== viewKey) { viewKey = k; renderLines(); if (window.FUTURA) renderPulse(); }
+  if (now - slowAt > (SMALL ? 250 : 0)) { slowAt = now; renderCountdown(); if (window.FUTURA) renderTimeline(); }
 }
 requestAnimationFrame(frame);
 // the replay clock runs on wall time, like a real market: it keeps going on other tabs, behind other
@@ -976,7 +995,7 @@ function drive() {
   const now = Date.now();
   if (!S.playing || waiting || !S.st || S.st.done) { if (!S.playing) lastWall = now; return; }
   const el = now - lastWall;
-  if (el < 80) return;
+  if (el < (SMALL ? 220 : 80)) return;
   lastWall = now; waiting = true;
   api('/api/advance', {dt: el / 1000 * S.speed}).then(apply).finally(() => { waiting = false; });
 }
@@ -1158,7 +1177,16 @@ window.addEventListener('keydown', e => {
 const PHONE = window.matchMedia('(max-width: 760px)').matches;
 if (PHONE) {
   document.body.classList.add('phone');
-  chart.applyOptions({handleScroll: {vertTouchDrag: false}, rightPriceScale: {minimumWidth: 60}, timeScale: {rightOffset: 6, barSpacing: 6}});
+  chart.applyOptions({handleScroll: {mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true},
+    handleScale: {axisPressedMouseMove: {time: true, price: true}, axisDoubleClickReset: {time: true, price: true}, mouseWheel: true, pinch: true},
+    kineticScroll: {touch: true, mouse: false}, rightPriceScale: {minimumWidth: 50}, timeScale: {rightOffset: 6, barSpacing: 7},
+    crosshair: {mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0}});
+  // while a finger is down the chart holds still (no new candles pushing it around); it catches up when you let go
+  let fingers = 0;
+  const down = e => { if (e.pointerType === 'touch') { fingers++; S.touching = true; } };
+  const up = e => { if (e.pointerType !== 'touch') return; fingers = Math.max(0, fingers - 1); if (!fingers) { S.touching = false; if (S.chartDirty) { S.chartDirty = false; rebuild(); drawLabels(); } } };
+  area.addEventListener('pointerdown', down, true);
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => addEventListener(ev, up, true));
   const strip = document.createElement('div'); strip.id = 'mpanel';
   $('chartArea').after(strip); strip.appendChild($('panel'));
   let lp = null;

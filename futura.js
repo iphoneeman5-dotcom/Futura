@@ -408,6 +408,7 @@ function go(v, silent) {
   if (curView && curView !== v && !silent) { world.rush(700, 0.9); whoosh(0.7); }
   curView = v;
   world.focus(v === 'replay' ? 1 : 0);
+  if (Math.min(screen.width, screen.height) <= 540 || innerWidth <= 760) world.paused = v === 'replay';   // phone: the replay covers the forest, save the battery for the chart
   document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
   document.querySelectorAll('.nv[data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === v));
   for (const c of [...document.body.classList]) if (c.startsWith('v-')) document.body.classList.remove(c);
