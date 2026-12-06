@@ -4,7 +4,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const SRC = location.hostname.endsWith('github.io') ? 'news.json' : 'https://iphoneeman5-dotcom.github.io/Futura/news.json';
+const SRCS = ['news.json', 'https://iphoneeman5-dotcom.github.io/Futura/news.json'];   // the app's own copy first, the public one for the Mac app
 const CATS = [['all', 'All'], ['markets', 'Markets'], ['tech', 'Big tech'], ['trading', 'Trading'], ['cal', 'Calendar']];
 let N = null, cat = 'all';
 try { N = JSON.parse(localStorage.getItem('futura.news') || 'null'); } catch {}
@@ -16,11 +16,14 @@ const evDay = ts => et(ts, {weekday: 'short', month: 'short', day: 'numeric'});
 const todayKey = () => et(Date.now() / 1000, {year: 'numeric', month: '2-digit', day: '2-digit'});
 
 async function load() {
-  try {
-    const r = await fetch(SRC + '?t=' + Math.floor(Date.now() / 60000), {cache: 'no-store'});
-    if (!r.ok) throw 0;
-    N = await r.json(); localStorage.setItem('futura.news', JSON.stringify(N));
-  } catch {}
+  for (const src of SRCS) {
+    try {
+      const r = await fetch(src + (src.startsWith('http') ? '?t=' + Math.floor(Date.now() / 60000) : ''), {cache: 'no-store'});
+      if (!r.ok) continue;
+      const d = await r.json(); if (!d?.items) continue;
+      N = d; localStorage.setItem('futura.news', JSON.stringify(N)); break;
+    } catch {}
+  }
   drawCard(); if (!view.hidden) drawView();
 }
 

@@ -210,3 +210,6 @@ body.news-open { overflow: hidden; }
 .cal b { font: 500 15px var(--f-ui); color: var(--f-ink); display: block; } .cal small { font: 400 12.5px var(--f-ui); color: var(--f-mute); }
 .cal.past { opacity: .5; }
 body.pp #tabs { grid-template-columns: repeat(5, 1fr) !important; }
+#offTag { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translate(-50%, 200%); opacity: 0; z-index: 95; padding: 8px 14px; border-radius: 16px; background: rgba(20, 23, 26, .86); color: #fff; font: 500 12.5px var(--f-ui); transition: transform .35s; pointer-events: none; white-space: nowrap; }
+#offTag.on { transform: translate(-50%, 0); opacity: 1; }
+body.v-replay #offTag { bottom: auto; top: calc(58px + env(safe-area-inset-top)); }
