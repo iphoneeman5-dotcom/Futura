@@ -1221,7 +1221,7 @@ let booted = false;
 window.ReplayBoot = () => { if (!booted) { booted = true; replayBoot(); } else chart.timeScale().applyOptions({}); };
 window.ReplayPause = () => pause();
 // the phone layout (phone.js) drives the replay through these
-window.ReplayAPI = {chart, S, placeOrder, send, play, pause, setSpeed, SPEEDS, setTf, resetView, qty, fmt, usd, susd, drawTicket};
+window.ReplayAPI = {chart, S, placeOrder, send, api, play, pause, setSpeed, SPEEDS, setTf, resetView, qty, fmt, usd, susd, drawTicket};
 window.ReplayLive = () => ({playing: S.playing, clock: S.st?.clock || '', pnl: S.st && !S.st.done ? S.st.day_pnl : null, qty: S.st?.position?.qty || 0});
 window.ReplayMeta = async () => { S.meta = await api('/api/meta', {}); drawSummary(); };
 if (!window.FUTURA) window.ReplayBoot();

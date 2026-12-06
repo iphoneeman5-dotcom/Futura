@@ -51,17 +51,28 @@ const dock = el('div', '', `
 dock.id = 'pdock';
 ($('timeline') || $('main')).after(dock);
 
-const setQty = n => { const q = Math.max(1, Math.min(20, n)); $('qty').value = q; $('pdQ').textContent = q; A()?.drawTicket(); };
+const setQty = n => { const q = Math.max(1, Math.min(cap(), n)); $('qty').value = q; $('pdQ').textContent = q; A()?.drawTicket(); };
 // contracts: one tap opens big quick picks, like a real broker's size ladder (LucidFlex 25K tops out at 20 MNQ)
-const qp = el('div', '', `<div class="qp-head"><span>Contracts</span><small>MNQ · $2 a point each · max 20</small></div>
-  <div class="qp-grid">${[1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map(n => `<button data-q="${n}">${n}</button>`).join('')}</div>
-  <div class="qp-step"><button data-d="-1" aria-label="One less">−</button><b id="qpN">2</b><button data-d="1" aria-label="One more">+</button></div>`);
+const cap = () => +(A()?.S.meta?.settings?.max_contracts) || 5;
+const qp = el('div', '', `<div class="qp-head"><span>Contracts</span><small id="qpCap"></small></div>
+  <div class="qp-grid" id="qpGrid"></div>
+  <div class="qp-step"><button data-d="-1" aria-label="One less">−</button><b id="qpN">2</b><button data-d="1" aria-label="One more">+</button></div>
+  <div class="qp-max"><span>Your max</span><button data-m="-1" aria-label="Lower max">−</button><b id="qpMax">5</b><button data-m="1" aria-label="Raise max">+</button></div>`);
 qp.id = 'qpick'; qp.hidden = true; document.body.append(qp);
-const markQ = () => { const q = A()?.qty() ?? 1; $('qpN').textContent = q; qp.querySelectorAll('[data-q]').forEach(b => b.classList.toggle('on', +b.dataset.q === q)); };
+const markQ = () => {
+  const q = A()?.qty() ?? 1, m = cap(), picks = [...new Set([1, 2, 3, 4, 5, 6, 8, 10, 15, 20].filter(n => n <= m).concat(m))].sort((a, b) => a - b);
+  $('qpGrid').innerHTML = picks.map(n => `<button data-q="${n}" class="${n === q ? 'on' : ''}">${n}</button>`).join('');
+  $('qpGrid').style.gridTemplateColumns = `repeat(${Math.min(5, picks.length)}, 1fr)`;
+  $('qpN').textContent = q; $('qpMax').textContent = m; $('qpCap').textContent = `MNQ · $2 a point each · max ${m}`;
+};
 $('pdQty').onclick = () => { buzz(); qp.hidden = !qp.hidden; markQ(); };
 qp.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; buzz();
-  if (b.dataset.q) { setQty(+b.dataset.q); qp.hidden = true; } else setQty((A()?.qty() ?? 1) + +b.dataset.d);
+  if (b.dataset.q) { setQty(+b.dataset.q); qp.hidden = true; }
+  else if (b.dataset.m) {   // your own size limit, saved in your settings (syncs with the Mac)
+    const m = Math.max(1, Math.min(20, cap() + +b.dataset.m));
+    A()?.api('/api/settings', {max_contracts: m}).then(meta => { if (meta) A().S.meta = meta; if ((A()?.qty() ?? 1) > m) setQty(m); markQ(); }); return;
+  } else setQty((A()?.qty() ?? 1) + +b.dataset.d);
   markQ();
 });
 document.addEventListener('pointerdown', e => { if (!qp.hidden && !e.target.closest('#qpick, #pdQty')) qp.hidden = true; }, true);

@@ -5,7 +5,7 @@
 const TICK = 0.25, PV = 2;
 const DEFAULT_SETTINGS = {
   fee_per_side: 1.24, slippage_ticks: 1, market_slip_ticks: 0, theme: window.FUTURA ? 'fog' : 'mine', sounds: true, limit_fill: 'through',
-  stop_cap_usd: 150.0, stop_cap_mode: 'per_contract', target_r: 2.0, default_qty: 2, blind: true, auto_flat_1355: false,
+  stop_cap_usd: 150.0, stop_cap_mode: 'per_contract', target_r: 2.0, default_qty: 2, max_contracts: 5, blind: true, auto_flat_1355: false,
   account_mode: 'lucid25k', use_overnight_rule: false, use_trend: true, use_gap: true, skip_fed: true,
 };
 const LUCID = {start: 25000, target: 1700, mll: 1000, lock_at: 1100, lock_floor: 100, dll: 600, consistency: 0.5, max_micros: 20};   // LucidFlex 25K: 2 minis or 20 micros max
@@ -279,7 +279,8 @@ class Replay {
     if (this.acct.lucid) {   // like the real account: total size on one side can't pass 20 MNQ, working orders included
       const pos = this.position.qty, same = this.orders.filter(w => w.side === side).reduce((a, w) => a + w.qty, 0);
       const after = Math.abs(pos + side * qty) + (otype === 'market' ? 0 : same);
-      if (after > LUCID.max_micros && Math.abs(pos + side * qty) > Math.abs(pos)) return {ok: false, msg: `LucidFlex 25K max is ${LUCID.max_micros} MNQ. That would put you at ${after}.`};
+      const cap = +this.s.max_contracts || LUCID.max_micros;
+      if (after > cap && Math.abs(pos + side * qty) > Math.abs(pos)) return {ok: false, msg: `Your max is ${cap} MNQ. That would put you at ${after}.`};
     }
     const num = x => (x == null || x === '') ? null : rtick(+x);
     const o = {id: this.next_oid, side, qty, type: otype, price: num(price), bracket, sl: num(sl), tp: num(tp), placed_ts: this.now_ts()};

@@ -260,3 +260,6 @@ body.pp .newscard .nw:nth-of-type(n+3) { display: none; }
 body.pp .home .evbox { padding: 16px 18px !important; }
 body.pp .home .evbox .ev { margin-top: 8px; }
 body.pp .home .evring { width: 84px !important; height: 84px !important; }
+.qp-max { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(20, 23, 26, .07); font: 500 13px var(--f-ui); color: var(--f-mute); }
+.qp-max button { width: 44px; height: 40px; border-radius: 12px; border: 0; background: rgba(20, 23, 26, .05); font: 300 22px var(--f-disp); color: var(--f-ink); cursor: pointer; }
+.qp-max b { font: 400 18px var(--f-disp); color: var(--f-ink); min-width: 24px; text-align: center; }
