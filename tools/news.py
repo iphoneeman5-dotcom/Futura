@@ -17,7 +17,7 @@ FEEDS = [
     ("markets", "CNBC", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114"),
     ("markets", "MarketWatch", "https://feeds.content.dowjones.io/public/rss/mw_marketpulse"),
     ("markets", "MarketWatch", "https://feeds.content.dowjones.io/public/rss/mw_topstories"),
-    ("markets", "Yahoo Finance", "https://finance.yahoo.com/news/rssindex"),
+    ("markets", "Yahoo Finance", "https://feeds.finance.yahoo.com/rss/2.0/headline?s=%5EIXIC,NQ%3DF,%5EGSPC&region=US&lang=en-US"),
     ("markets", None, G + "%22Nasdaq+futures%22+OR+%22stock+futures%22+when:1d"),
     ("markets", None, G + "%22Federal+Reserve%22+OR+Powell+OR+CPI+OR+%22jobs+report%22+when:2d"),
     ("tech", "CNBC", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910"),
@@ -28,6 +28,7 @@ FEEDS = [
 ]
 CAL = ["https://nfs.faireconomy.media/ff_calendar_thisweek.json"]
 CAL_KEEP = {"USD"}
+SKIP_SRC = {"variety", "rolling stone", "latenighter", "deadline", "tmz", "people", "e! news", "us weekly", "page six", "the wrap", "vulture", "hollywood reporter"}
 
 
 def get(url, timeout=20):
@@ -60,6 +61,9 @@ def parse_rss(cat, src, raw):
             ts = email.utils.parsedate_to_datetime(when).timestamp() if when else time.time()
         except Exception:
             ts = time.time()
+        ascii_share = sum(c.isascii() for c in title) / max(1, len(title))
+        if ascii_share < .9 or (source or "").lower() in SKIP_SRC:   # English, money news only
+            continue
         if title and link:
             out.append({"t": title, "src": source or "News", "url": link, "ts": int(ts), "cat": cat})
     return out
@@ -73,6 +77,8 @@ def key(t):
 def main():
     items, seen, errors = [], set(), []
     for cat, src, url in FEEDS:
+        if url.startswith(G):
+            time.sleep(4)   # Google News limits fast repeat requests
         try:
             for x in parse_rss(cat, src, get(url)):
                 k = key(x["t"])
@@ -80,7 +86,7 @@ def main():
                     continue
                 seen.add(k); items.append(x)
         except Exception as e:
-            errors.append(f"{url[:60]}: {e}")
+            errors.append(f"{url[:90]}: {e}")
     now = time.time()
     items = [x for x in items if now - x["ts"] < 4 * 86400]
     items.sort(key=lambda x: x["ts"], reverse=True)
