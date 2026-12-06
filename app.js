@@ -40,6 +40,10 @@ const TH = {
     up: '#2F6B53', down: '#FBFAF7', upB: '#2F6B53', downB: '#1F1C19', wUp: '#2F6B53', wDown: '#1F1C19', lgDown: '#1F1C19',
     vUp: 'rgba(47,107,83,0.30)', vDown: 'rgba(31,28,25,0.18)', ny: '#1F1C19', lon: '#6B635B', asia: '#A39A90',
     or: '#A67C2E', on: '#4A443E', txt: '#1F1C19', muted: '#8E877F', buy: '#2962FF', sell: '#F23645', hl: '#2962FF', chip: '#F6F3EE'},
+  paper: {bg: '#FBFAF8', text: '#80858B', grid: 'rgba(21,23,26,0.045)', border: 'rgba(21,23,26,0)', cross: '#9AA0A6', crossLbl: '#15171A',
+    up: '#1F8A5B', down: '#C8463D', upB: '#1F8A5B', downB: '#C8463D', wUp: '#1F8A5B', wDown: '#C8463D', lgDown: '#C8463D',
+    vUp: 'rgba(31,138,91,0.25)', vDown: 'rgba(200,70,61,0.22)', ny: 'rgba(21,23,26,0.55)', lon: '#80858B', asia: '#A9AEB3',
+    or: '#B98A2E', on: '#9AA0A6', txt: '#15171A', muted: '#80858B', buy: '#2F5BEA', sell: '#C9473D', hl: '#2F5BEA', chip: '#FBFAF8'},
   mine: {bg: '#F6F3EE', text: '#6B635B', grid: 'rgba(31,28,25,0)', border: '#E2DCD2', cross: '#8E877F', crossLbl: '#1F1C19',
     up: '#2F6B53', down: '#FBFAF7', upB: '#2F6B53', downB: '#1F1C19', wUp: '#2F6B53', wDown: '#1F1C19', lgDown: '#1F1C19',
     vUp: 'rgba(47,107,83,0.30)', vDown: 'rgba(31,28,25,0.18)', ny: '#1F1C19', lon: '#6B635B', asia: '#A39A90',
@@ -52,7 +56,8 @@ const S = {
   st: null, meta: null, tf: store.get('tf', 5), b1: [], live: null, base: [], partial: null, liveBucket: null, disp: null,
   playing: false, speed: store.get('speed', 1), side: 1, otype: 'market', brk: store.get('brk', 'orb'),
   tpTicks: store.get('tpTicks', 80), slTicks: store.get('slTicks', 40), useTP: true, useSL: true,
-  ind: Object.assign({vol: false, ny: true, lon: true, asia: true, or: true, on: true, sig: true, panel: true}, store.get('ind', {})),
+  ind: Object.assign(Math.min(screen.width, screen.height) <= 540 ? {vol: false, ny: true, lon: false, asia: false, or: true, on: false, sig: true, panel: false}
+    : {vol: false, ny: true, lon: true, asia: true, or: true, on: true, sig: true, panel: true}, store.get('ind', {})),
   hlines: [], drag: null, tool: 'cross', fillsN: -1, marksN: -1, amTab: 'pos', lastNew: null, crossBar: null,
 };
 const blind = () => !S.st?.date;
@@ -103,6 +108,7 @@ function makePool() {
 const vwPool = makePool(), lvPool = makePool();
 
 function applyTheme(name) {
+  if (SMALL) name = 'paper';   // phone: one clean, readable chart
   T = TH[name] || TH.dark;
   for (const c of [...document.body.classList]) if (c.startsWith('t-')) document.body.classList.remove(c);
   document.body.classList.add('t-' + (TH[name] ? name : 'dark'));
@@ -151,7 +157,7 @@ function vwStep(acc, b) {
 }
 function rebuild() {
   if (!S.st) return;
-  S.tw = null;
+  S.tw = null; S.vwStale = false; S.rebuiltAt = performance.now();
   const all = aggregate(S.b1, S.tf);
   const lb = S.live ? bucket(S.live[0]) : null;
   S.partial = (lb != null && all.length && all[all.length - 1].time === lb) ? all.pop() : null;
@@ -192,7 +198,7 @@ function rebuild() {
     const lastT = bars.length ? bars[bars.length - 1].time : null;
     const isLast = lastOf[sg.kind] === sg && sg.pts.length && sg.pts[sg.pts.length - 1].time === lastT;
     const live = window.FUTURA && lastOf[sg.kind] === sg && sg.pts.length && sg.pts[sg.pts.length - 1].time === lastT;
-    const s = vwPool.get(`${sg.kind}-${sg.sid}`, {...lineOpts(T[sg.kind], sg.kind === 'ny' ? 2 : 1, 0, !!live), title: live ? {ny: 'VWAP', lon: 'LDN', asia: 'ASIA'}[sg.kind] : ''});
+    const s = vwPool.get(`${sg.kind}-${sg.sid}`, {...lineOpts(T[sg.kind], sg.kind === 'ny' ? (SMALL ? 1.5 : 2) : 1, 0, !!live && !SMALL), title: live && !SMALL ? {ny: 'VWAP', lon: 'LDN', asia: 'ASIA'}[sg.kind] : ''});
     s.setData(sg.pts);
     sg.series = s;
   }
@@ -201,14 +207,28 @@ function rebuild() {
   S.fillsN = -1; drawMarkers();
   buildProfile();
 }
+// phone: when new minutes arrive, fold only the tail into the chart instead of redrawing thousands of bars;
+// the VWAP lines catch up on the next full redraw (every few seconds)
+function fastAppend() {
+  const from = S.partial ? S.partial.time : (S.base.length ? S.base[S.base.length - 1].time : 0);
+  let i = S.b1.length; while (i > 0 && S.b1[i - 1][0] >= from) i--;
+  const tail = aggregate(S.b1.slice(i), S.tf), lb = S.live ? bucket(S.live[0]) : null;
+  while (S.base.length && S.base[S.base.length - 1].time >= from) S.base.pop();
+  S.partial = (lb != null && tail.length && tail[tail.length - 1].time === lb) ? tail.pop() : null;
+  for (const b of tail) { S.base.push(b); candles.update(cdl(b)); if (S.ind.vol) vol.update(volPt(b)); }
+  S.liveBucket = lb; S.tw = null;
+  const d = displayLast(); if (d) { candles.update(cdl(d)); S.disp = d; S.twv = d.close; if (S.ind.vol) vol.update(volPt(d)); }
+  S.vwStale = true;
+}
 function updateLive() {
   if (!S.live) return;
-  if (bucket(S.live[0]) !== S.liveBucket) return rebuild();
+  if (bucket(S.live[0]) !== S.liveBucket) return SMALL && S.base.length && performance.now() - (S.rebuiltAt || 0) < 12000 ? fastAppend() : rebuild();
   const d = displayLast();
   if (window.FUTURA && !SMALL && S.disp && S.disp.time === d.time && S.speed <= 30) { S.tw = {from: S.twv ?? S.disp.close, bar: d, t0: performance.now()}; }
   else { S.tw = null; S.twv = d.close; candles.update(cdl(d)); }
   S.disp = d;
   if (S.ind.vol) vol.update(volPt(d));
+  if (S.vwStale) return;
   const r = vwStep(JSON.parse(JSON.stringify(S.vwAcc)), d);
   for (const k of ['ny', 'lon', 'asia']) {
     const sg = S.vwLive[k];
@@ -901,6 +921,7 @@ function apply(st) {
   const prevDone = S.st?.done;
   S.st = st; S.live = st.live;
   if (S.touching && !st.full) S.chartDirty = true;   // finger on the chart: keep it still, catch up when you let go
+  else if (SMALL && !st.full && st.bars?.length && S.base.length && !S.chartDirty && performance.now() - (S.rebuiltAt || 0) < 12000) { fastAppend(); drawLevels(); drawMarkers(); }
   else if (st.full || (st.bars && st.bars.length) || !S.base.length || S.chartDirty) { S.chartDirty = false; rebuild(); } else { updateLive(); drawLevels(); drawMarkers(); }
   if (st.full) { resetView(); delete $('oprice').dataset.touched; $('oprice').value = ''; S.tl0 = st.sim; tlKey = null; }
   $('clk').textContent = st.clock;
@@ -1179,7 +1200,7 @@ if (PHONE) {
   document.body.classList.add('phone');
   chart.applyOptions({handleScroll: {mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true},
     handleScale: {axisPressedMouseMove: {time: true, price: true}, axisDoubleClickReset: {time: true, price: true}, mouseWheel: true, pinch: true},
-    kineticScroll: {touch: true, mouse: false}, rightPriceScale: {minimumWidth: 50}, timeScale: {rightOffset: 6, barSpacing: 7},
+    kineticScroll: {touch: true, mouse: false}, rightPriceScale: {minimumWidth: 50, scaleMargins: {top: .12, bottom: .08}}, timeScale: {rightOffset: 5, barSpacing: 10, minBarSpacing: 2},
     crosshair: {mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0}});
   // while a finger is down the chart holds still (no new candles pushing it around); it catches up when you let go
   let fingers = 0;

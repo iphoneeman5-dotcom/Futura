@@ -163,8 +163,8 @@ function makeChart() {
   if (chart) { chart.remove(); chart = null; }
   chart = LC.createChart($('clChart'), {autoSize: true, layout: {background: {color: 'transparent'}, textColor: '#6B7076', fontFamily: 'Inter, -apple-system, sans-serif', attributionLogo: true},
     grid: {vertLines: {color: 'rgba(21,23,26,.04)'}, horzLines: {color: 'rgba(21,23,26,.05)'}}, rightPriceScale: {borderVisible: false, minimumWidth: 52},
-    timeScale: {borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 18, barSpacing: 5},
-    crosshair: {mode: 0}, handleScroll: {vertTouchDrag: false}, kineticScroll: {touch: true},
+    timeScale: {borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 12, barSpacing: 8, minBarSpacing: 2},
+    crosshair: {mode: 0, vertLine: {visible: false, labelVisible: false}, horzLine: {labelBackgroundColor: '#15171A'}}, handleScroll: {vertTouchDrag: false}, kineticScroll: {touch: true},
     localization: {priceFormatter: p => p.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}});
   series = chart.addSeries ? chart.addSeries(LC.CandlestickSeries, {upColor: '#1F8A5B', downColor: '#C8463D', wickUpColor: '#1F8A5B', wickDownColor: '#C8463D', borderVisible: false})
     : chart.addCandlestickSeries({upColor: '#1F8A5B', downColor: '#C8463D', wickUpColor: '#1F8A5B', wickDownColor: '#C8463D', borderVisible: false});
@@ -203,7 +203,7 @@ function begin(pz) {
   PZ.qty = Math.min(T.maxQ, Math.max(1, Math.floor((st.bal * .01) / Math.max(1, pz.u * PV))) || 1);
   makeChart(); clearLines();
   const {P, i} = pz, data = []; for (let k = i - PRE + 1; k <= i; k++) data.push(bar(P, k));
-  series.setData(data); chart.timeScale().scrollToRealTime();
+  series.setData(data); chart.timeScale().setVisibleLogicalRange({from: data.length - 75, to: data.length + 10});   // the last hour or so, candles big enough to read
   const when = new Date((pz.ts + E()._etOffset(pz.ts)) * 1000);
   const d = when.toLocaleDateString('en-US', {timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'}), t = when.toLocaleTimeString('en-US', {timeZone: 'UTC', hour: 'numeric', minute: '2-digit'});
   $('clCtx').innerHTML = `<span>${run?.boss ? `<b>Boss ${run.step}/${run.of}</b> · day ${susd(run.dayPnl)} · ` : ''}${esc(pz.sess)} · ${t} ET</span><em>${d}</em>`;
@@ -236,12 +236,17 @@ function ctrlPlan() {
       : [1, 1.5, 2, 3].map(r => `<button data-r="${r}">${r}R</button>`).join('')}</div>
     <div class="cl-plan"><div><small>Risk</small><b>${risk ? usd(risk) : '—'}</b></div><div><small>Reward</small><b>${rr ? rr.toFixed(1) + 'R' : '—'}</b></div>
       <div class="cl-q"><button data-q="-1">−</button><span><b>${PZ.qty}</b><small>MNQ · max ${T.maxQ}</small></span><button data-q="1">+</button></div></div>
+    ${PZ.stop != null ? `<div class="cl-nudge"><span>Stop</span><button data-n="stop" data-v="-1">−</button><button data-n="stop" data-v="1">+</button>${PZ.target != null ? `<span>Target</span><button data-n="target" data-v="-1">−</button><button data-n="target" data-v="1">+</button>` : ''}</div>` : ''}
     <div class="cl-2"><button class="ghost" id="clRedo">Back</button><button class="go" id="clGo" ${PZ.stop != null && PZ.target != null ? '' : 'disabled'}>Go</button></div>`;
   $('clCtrl').onclick = e2 => {
     const b = e2.target.closest('button'); if (!b) return; buzz();
     if (b.dataset.s) { PZ.stop = p[b.dataset.s]; PZ.phase = 'target'; }
     else if (b.dataset.r) { PZ.target = rt(e + d * Math.abs(e - PZ.stop) * +b.dataset.r); PZ.phase = 'ready'; }
     else if (b.dataset.q) { PZ.qty = Math.max(1, Math.min(T.maxQ, PZ.qty + +b.dataset.q)); }
+    else if (b.dataset.n) {   // nudge by 1 point; never past the entry
+      const k = b.dataset.n, nv = rt(PZ[k] + +b.dataset.v);
+      if (k === 'stop' ? d * (e - nv) > 0 : d * (nv - e) > 0) PZ[k] = nv;
+    }
     else if (b.id === 'clRedo') { if (PZ.target != null) { PZ.target = null; PZ.phase = 'target'; } else if (PZ.stop != null) { PZ.stop = null; PZ.phase = 'stop'; } else { PZ.phase = 'call'; clearLines(); return ctrlCall(); } }
     else if (b.id === 'clGo') return go();
     ctrlPlan();
