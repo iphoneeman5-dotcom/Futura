@@ -333,3 +333,8 @@ body.pp #pulse i { width: 9px; height: 9px; }
 .cl-nudge { display: flex; align-items: center; gap: 6px; font: 500 12px var(--f-ui); color: var(--f-mute); }
 .cl-nudge span { margin-left: 6px; } .cl-nudge span:first-child { margin-left: 0; }
 .cl-nudge button { width: 48px; height: 40px; border-radius: 12px; border: 1px solid rgba(21, 23, 26, .1); background: #fff; font: 300 22px var(--f-disp); color: #15171A; cursor: pointer; }
+
+/* speed: nothing blurred or animated behind the chart (phones redo that every frame) */
+body.pp #app, body.pp #v-replay #app { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; }
+body.pp.v-replay #world { visibility: hidden; }
+body.pp .card { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }

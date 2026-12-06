@@ -210,7 +210,11 @@ function rebuild() {
 // phone: when new minutes arrive, fold only the tail into the chart instead of redrawing thousands of bars;
 // the VWAP lines catch up on the next full redraw (every few seconds)
 function fastAppend() {
-  const from = S.partial ? S.partial.time : (S.base.length ? S.base[S.base.length - 1].time : 0);
+  try { fastAppend1(); } catch (e) { rebuild(); }   // anything odd: just redraw everything
+}
+function fastAppend1() {
+  // the chart's newest candle is the one on screen (S.disp); everything before it is final
+  const from = S.disp ? S.disp.time : S.partial ? S.partial.time : (S.base.length ? S.base[S.base.length - 1].time : 0);
   let i = S.b1.length; while (i > 0 && S.b1[i - 1][0] >= from) i--;
   const tail = aggregate(S.b1.slice(i), S.tf), lb = S.live ? bucket(S.live[0]) : null;
   while (S.base.length && S.base[S.base.length - 1].time >= from) S.base.pop();

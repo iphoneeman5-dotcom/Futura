@@ -386,7 +386,7 @@ async function unlock() {
   bell([392, 587.33, 783.99, 1174.66], 0.05, 3.2); padTo(0.0001, 1.6);
   world.paused = false; $('world').classList.add('on');
   $('fx').classList.add('gone');
-  setTimeout(() => { intro.paused = true; }, 1200);
+  setTimeout(() => { intro.paused = true; if (unlocked) $('fx').style.display = 'none'; }, 1200);   // fully off the page once faded: no hidden layers repainting behind the chart
   pullStore().then(startData);
   // time travel: the forest rushes past and the dial lands on now
   setTimeout(() => { $('shell').hidden = false; go(L.get('view', 'command'), true); requestAnimationFrame(() => $('shell').classList.add('on')); }, 1500);
@@ -394,7 +394,7 @@ async function unlock() {
 }
 function lock() {
   unlocked = false; if (PY) post('/api/futura/auth', {action: 'lock'});
-  $('fx').classList.remove('gone'); intro.paused = false; intro.mode = 'rest';
+  $('fx').style.display = ''; $('fx').classList.remove('gone'); intro.paused = false; intro.mode = 'rest';
   $('pw').value = ''; $('lhint').textContent = ''; authMode = 'check';
   $('greet').textContent = 'Welcome back, Eman'; $('pw').placeholder = 'Password';
   $('shell').classList.remove('on'); setTimeout(() => { if (!unlocked) $('shell').hidden = true; }, 700);
