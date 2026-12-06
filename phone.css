@@ -213,3 +213,50 @@ body.pp #tabs { grid-template-columns: repeat(5, 1fr) !important; }
 #offTag { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translate(-50%, 200%); opacity: 0; z-index: 95; padding: 8px 14px; border-radius: 16px; background: rgba(20, 23, 26, .86); color: #fff; font: 500 12.5px var(--f-ui); transition: transform .35s; pointer-events: none; white-space: nowrap; }
 #offTag.on { transform: translate(-50%, 0); opacity: 1; }
 body.v-replay #offTag { bottom: auto; top: calc(58px + env(safe-area-inset-top)); }
+
+/* ===================== paper: light, calm, the data is the art ===================== */
+body.pp { --paper: #F7F5F1; background: var(--paper) !important; }
+body.pp #world { opacity: 0 !important; }
+body.pp .glass, body.pp .newscard { background: #fff !important; border: 1px solid rgba(21, 23, 26, .06) !important; box-shadow: 0 1px 2px rgba(21, 23, 26, .04), 0 12px 30px -22px rgba(21, 23, 26, .25) !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-radius: 22px !important; }
+body.pp .glass::before, body.pp .glass::after { display: none !important; }
+body.pp .home { padding: calc(14px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom)) !important; gap: 12px !important; }
+body.pp .hud { padding: 0 4px; align-items: flex-start; }
+body.pp .hclock b { font-size: 64px !important; font-weight: 200; letter-spacing: -.02em; }
+body.pp .hmeta { font-size: 14px; gap: 4px; }
+/* the money tree */
+#tree { position: relative; height: 290px; margin: 0 -4px 2px; }
+#tree canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tr-lab { position: absolute; left: 8px; top: 0; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
+.tr-lab b { font: 300 30px var(--f-disp); color: var(--f-ink); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.tr-lab span { font: 500 12px var(--f-ui); color: var(--f-mute); } .tr-lab span.g { color: #1F8A5B; } .tr-lab span.r { color: #C8463D; }
+.tr-lab span.f { color: rgba(31, 138, 91, .8); }
+body:not(.pp) #tree { display: none; }
+/* thumb sized */
+body.pp .lnk { min-height: 44px; min-width: 44px; padding: 0 6px; font-size: 12px; }
+body.pp .hero { padding: 18px 18px 12px !important; }
+body.pp .hero .oword { font-size: 40px !important; }
+body.pp .travelbtn { min-height: 76px; }
+body.pp #tabs { background: rgba(255, 255, 255, .96) !important; height: 64px !important; border-radius: 22px !important; border: 1px solid rgba(21, 23, 26, .06) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+body.pp #tabs .nv { min-height: 56px; }
+body.pp .hero .branch { max-height: 110px; }
+body.pp .hero .osub { margin-bottom: 0; }
+/* declutter: one clear order, empty things hide, the main action is big and near the top */
+body.pp .home { display: flex !important; flex-direction: column; }
+body.pp .home .hrow { display: contents !important; }
+body.pp .home .hud { order: 0; } body.pp #tree { order: 1; } body.pp #orb { order: 2; }
+body.pp .home .travelbtn { order: 3; } body.pp #newsCard { order: 4; } body.pp .home .evbox { order: 5; }
+body.pp .home .glass:has(#acctBody) { order: 6; } body.pp .home .glass:has(#tradeBody) { order: 7; }
+body.pp .home .glass:has(#acctBody .pillc.dim), body.pp .home .glass:has(#tradeBody .tdot.dim) { display: none !important; }
+body.pp .home .travelbtn { display: flex !important; align-items: center; gap: 14px; min-height: 64px; padding: 0 20px !important; background: #15171A !important; color: #fff !important; border: 0 !important; border-radius: 20px !important; }
+body.pp .home .travelbtn .tvic { width: 40px; height: 40px; display: grid; place-items: center; color: #fff; background: none; box-shadow: none; }
+body.pp .home .travelbtn .tvic svg { width: 30px; height: 30px; }
+body.pp .home .travelbtn .tvl b { font: 400 19px var(--f-disp); color: #fff; } body.pp .home .travelbtn .tvl small { color: rgba(255, 255, 255, .6); font-size: 12.5px; }
+body.pp .home .travelbtn .tvl { display: flex; flex-direction: column; gap: 1px; }
+body.pp .home .travelbtn .pr { margin-left: auto; color: rgba(255, 255, 255, .75); }
+body.pp .home .travelbtn .pr * { color: inherit !important; }
+body.pp .newscard { padding: 14px 18px 8px !important; }
+body.pp .newscard .nw:nth-of-type(n+3) { display: none; }
+body.pp .home .evbox { padding: 16px 18px !important; }
+body.pp .home .evbox .ev { margin-top: 8px; }
+body.pp .home .evring { width: 84px !important; height: 84px !important; }
