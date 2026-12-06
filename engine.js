@@ -628,5 +628,5 @@ async function handle(path, b = {}) {
   }
   return {error: 'unknown'};
 }
-window.ORB_LOCAL = {handle, journalStats: () => { init(); return journalStats(); }, account: () => { init(); return account.summary(); }, _Day: Day, _loadWindow: loadWindow, _loadIndex: loadIndex, _barTicks: barTicks};
+window.ORB_LOCAL = {handle, journalStats: () => { init(); return journalStats(); }, account: () => { init(); return account.summary(); }, _Day: Day, _loadWindow: loadWindow, _loadIndex: loadIndex, _loadMonth: loadMonth, _etOffset: etOffset, _barTicks: barTicks};
 })();

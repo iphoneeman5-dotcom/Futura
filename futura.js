@@ -291,8 +291,10 @@ async function pullStore() {
     const j = [...(r.journal || [])], have = new Set(j.map(k));
     for (const x of mine.journal || []) if (!have.has(k(x))) j.push(x);
     const seen = [...new Set([...(r.seen || []), ...(mine.seen || [])])];
-    const extra = j.length > (r.journal || []).length || seen.length > (r.seen || []).length;
-    STORE.cache = {...r, journal: j.sort((a, b) => (a.ts || 0) - (b.ts || 0)), seen};
+    // puzzle mode (climb) and anything else only this device knows about are kept too; climb keeps whichever is newer
+    const climb = (mine.climb?.at || 0) > (r.climb?.at || 0) ? mine.climb : r.climb;
+    const extra = j.length > (r.journal || []).length || seen.length > (r.seen || []).length || Object.keys(mine).some(k => !(k in r)) || (climb && climb !== r.climb);
+    STORE.cache = {...mine, ...r, journal: j.sort((a, b) => (a.ts || 0) - (b.ts || 0)), seen, ...(climb ? {climb} : {})};
     if (extra) STORE.cache._at = Date.now();
     L.set('replay', STORE.cache); if (extra) pushStore();
   }
